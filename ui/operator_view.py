@@ -219,7 +219,7 @@ class OperatorView(QWidget):
         self.mismatch_count_changed.emit(n)
 
     def _set_banner(self, n: int):
-        if n > 0:
+        if n > 0 and config.SHOW_INTEGRITY_ALARMS:
             self.banner.setText(
                 f"⚠  DATA INTEGRITY ALERT — {n} operator/truth mismatch(es): "
                 f"possible Modbus man-in-the-middle"
@@ -325,6 +325,7 @@ class KeySignals(QWidget):
         self.verdict.setToolTip("Every value is cross-checked against an independent "
                                 "direct read of the PLC (truth feed).")
         top.addWidget(t); top.addStretch(1); top.addWidget(self.verdict)
+        self.verdict.setVisible(config.SHOW_INTEGRITY_ALARMS)
         lay.addLayout(top)
 
         grid = QGridLayout(); grid.setHorizontalSpacing(12); grid.setVerticalSpacing(0)
@@ -366,15 +367,18 @@ class KeySignals(QWidget):
         self._render()
 
     def _render(self):
+        show_integrity = config.SHOW_INTEGRITY_ALARMS
         for row, (dot, val, chk) in zip(self.rows, self._cells):
             _v, text, level = row.view(self._op)
-            bad = row.mismatch(self._op, self._truth)
+            bad = row.mismatch(self._op, self._truth) if show_integrity else False
             col = style.LEVEL_COLOR.get(level, style.TEXT)
             val.setText(text)
             val.setStyleSheet(f"font-family:{style.MONO}; font-size:17px;"
                               f"font-weight:700; color:{col};")
             dot.set_level("med" if bad else level)
-            if bad:
+            if not show_integrity:
+                chk.setText("")
+            elif bad:
                 _tv, ttext, _tl = row.view(self._truth)
                 chk.setText(f"⚠  PLC reads {ttext}")
                 chk.setStyleSheet(f"color:{style.MED}; font-weight:800;")
@@ -383,6 +387,12 @@ class KeySignals(QWidget):
             else:
                 chk.setText("✓ verified")
                 chk.setStyleSheet(f"color:{style.TEXT_FAINT}; font-size:11px;")
+
+        if not show_integrity:
+            # Integrity surfacing suppressed: keep the operator list neutral.
+            self.foot.setText("Full signal list and raw values: Diagnostics screen.")
+            self.foot.setStyleSheet(f"color:{style.TEXT_MUTED}; font-size:11px;")
+            return
 
         total = sum(1 for n in self._all if _mismatch(self._op.get(n), self._truth.get(n)))
         if total:

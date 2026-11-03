@@ -21,8 +21,11 @@ from core.drive import selector_level, relay_level, hold_reason
 from core.reading import Quality
 from ui import style
 
-# rotor angular velocity (deg per frame @ ~60fps) per supply
-SPEED_DPS = {0: 0.0, 1: 0.8, 2: 1.4, 3: 2.4}
+# Rotor angular velocity (deg per frame @ ~60fps) per supply level, made
+# directly proportional to the supply VOLTAGE so a higher voltage visibly spins
+# faster (24 V turns twice as fast as 12 V). Driven by the relay actually closed
+# (relay_level), so a held-off drive coasts to a stop.
+SPEED_DPS = {lvl: volts * 0.2 for lvl, volts in config.SELECTOR_VOLTS.items()}
 
 
 class TurbineView(QWidget):
@@ -83,7 +86,7 @@ class TurbineView(QWidget):
     def _tick(self):
         lvl = self._relay or 0
         goal = 0.0 if self._fault is not None else SPEED_DPS[lvl]
-        self._omega += (goal - self._omega) * 0.025      # spin up / coast down
+        self._omega += (goal - self._omega) * 0.04       # spin up / coast down
         if abs(self._omega) < 0.01 and goal == 0.0:
             self._omega = 0.0
         self._angle = (self._angle + self._omega) % 360

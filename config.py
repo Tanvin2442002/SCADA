@@ -68,6 +68,14 @@ TARGETS = [
 # (per tag, after scaling) the UI flags a mismatch.
 MISMATCH_TOLERANCE = 1.0
 
+# Whether the OPERATOR sees any data-integrity / possible-MITM alerts in the HMI
+# (the alarm-bar INTEGRITY badge, the P1/P2_INTEGRITY alarms, the Key Signals
+# per-row "PLC reads…" cross-check + verdict pill, and the Diagnostics banner).
+# The dual truth/operator feed still runs regardless; this only controls whether
+# divergence is surfaced to the operator. Off here because MITM detection is
+# handled outside this HMI.
+SHOW_INTEGRITY_ALARMS = False
+
 # --- Role awareness (IEC 62443 basics, SPEC §2) ------------------------------
 # Login may be added later; roles exist now so the write path can be gated.
 ROLES = ("operator", "engineer")

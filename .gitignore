@@ -17,3 +17,6 @@ audit.log
 .DS_Store
 .idea/
 .vscode/
+
+# Ladder-logic reference screenshots (local only, not source)
+images/

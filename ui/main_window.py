@@ -209,8 +209,9 @@ class MainWindow(QMainWindow):
         # --- wiring ---
         self.manager.readings_ready.connect(self._on_readings)
         self.manager.status_changed.connect(self._on_status)
-        self.operator_view.mismatch_count_changed.connect(self.alarm_bar.set_mismatch_count)
-        self.operator_view.mismatch_count_changed.connect(self.overview.set_integrity)
+        if config.SHOW_INTEGRITY_ALARMS:
+            self.operator_view.mismatch_count_changed.connect(self.alarm_bar.set_mismatch_count)
+            self.operator_view.mismatch_count_changed.connect(self.overview.set_integrity)
 
         self._refresh = QTimer(self)
         self._refresh.timeout.connect(self._tick_views)
@@ -295,12 +296,15 @@ class MainWindow(QMainWindow):
             self.voltmeter.set_sub(path)
 
     def _eval_readings(self) -> dict:
-        """Truth readings + synthetic per-PLC integrity booleans."""
+        """Truth readings + (optionally) synthetic per-PLC integrity booleans.
+        When SHOW_INTEGRITY_ALARMS is off the integrity tags are not added, so
+        the alarm engine never raises an operator-facing MITM alarm."""
         d = dict(self._truth)
-        for plc, syn in (("PLC1", "P1_INTEGRITY"), ("PLC2", "P2_INTEGRITY")):
-            names = [t.name for t in tagmod.tags_for(plc)]
-            mism = any(_mismatch(self._operator.get(n), self._truth.get(n)) for n in names)
-            d[syn] = Reading(syn, mism, Quality.GOOD)
+        if config.SHOW_INTEGRITY_ALARMS:
+            for plc, syn in (("PLC1", "P1_INTEGRITY"), ("PLC2", "P2_INTEGRITY")):
+                names = [t.name for t in tagmod.tags_for(plc)]
+                mism = any(_mismatch(self._operator.get(n), self._truth.get(n)) for n in names)
+                d[syn] = Reading(syn, mism, Quality.GOOD)
         return d
 
     @Slot(dict)

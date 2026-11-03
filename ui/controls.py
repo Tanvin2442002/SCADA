@@ -263,14 +263,24 @@ class ControlPanel(QWidget):
                 f"QPushButton:hover {{ background:#2a1719; }}")
 
     # -- actions --------------------------------------------------------------
+    def _confirm(self, title: str, text: str) -> bool:
+        """Modal yes/no confirm. Afterwards force a full repaint of the whole
+        window: on Windows the static (non-animated) widgets can be left blank
+        after a modal dialog until the window is resized — this repaints them
+        immediately so the UI never looks broken post-confirm."""
+        answer = QMessageBox.question(
+            self, title, text, QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        top = self.window()
+        if top is not None:
+            top.repaint()
+        return answer == QMessageBox.Yes
+
     def _set_speed(self, level: int):
         if not self._has_speed:
             return
         label = config.SELECTOR_LABELS[level]
-        if QMessageBox.question(
-                self, "Change supply selector",
-                f"Set the supply selector to {label}?",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if not self._confirm("Change supply selector",
+                             f"Set the supply selector to {label}?"):
             return
         if self._submit("P1_SPEED_CMD", level, self._get_role(), "operator"):
             self.knob.set_pending(level)
@@ -278,10 +288,8 @@ class ControlPanel(QWidget):
     def _toggle_hardstop(self):
         want = not self._hard_stopped
         verb = "ENGAGE" if want else "RELEASE"
-        if QMessageBox.question(
-                self, f"{verb} Hard-Stop",
-                f"{verb} the turbine hard-stop now?",
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if not self._confirm(f"{verb} Hard-Stop",
+                            f"{verb} the turbine hard-stop now?"):
             return
         ok = self._submit("P1_HSTP_TRIGGER", 1 if want else 0,
                           self._get_role(), "operator")
