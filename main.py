@@ -18,7 +18,7 @@ def main() -> int:
     app.setStyleSheet(style.APP_QSS)
 
     win = MainWindow()
-    win.show()
+    win.showMaximized()          # fill whatever screen it runs on
     return app.exec()
 
 

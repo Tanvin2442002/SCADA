@@ -18,7 +18,7 @@ import time
 from PySide6.QtCore import Qt, Slot, QTimer
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QStackedWidget, QButtonGroup,
+    QStackedWidget, QButtonGroup, QScrollArea, QFrame,
 )
 
 import config
@@ -197,12 +197,13 @@ class MainWindow(QMainWindow):
                 "switched-in supply, not a measurement. To measure: copy PLC2\n"
                 "%IW0.101 to a spare %MW and set config.VOLTAGE_REGISTER.")
 
+        # Each page is wrapped in a scroll area so the HMI fits ANY screen:
+        # on a small laptop the content scrolls instead of being clipped; on a
+        # large monitor it simply fills the space (scrollbars stay hidden).
         self.stack = QStackedWidget()
-        self.stack.addWidget(self.overview)
-        self.stack.addWidget(self._build_process())
-        self.stack.addWidget(self.trends)
-        self.stack.addWidget(self.diagnostics)
-        self.stack.addWidget(self.alarms)
+        for page in (self.overview, self._build_process(), self.trends,
+                     self.diagnostics, self.alarms):
+            self.stack.addWidget(self._scroll(page))
         root.addWidget(self.stack, 1)
         self.setCentralWidget(central)
 
@@ -222,6 +223,15 @@ class MainWindow(QMainWindow):
 
         if start_pollers:
             self.manager.start_all()
+
+    def _scroll(self, page: QWidget) -> QScrollArea:
+        sa = QScrollArea()
+        sa.setWidgetResizable(True)
+        sa.setFrameShape(QFrame.NoFrame)
+        sa.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        sa.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        sa.setWidget(page)
+        return sa
 
     # -- process screen -------------------------------------------------------
     def _build_process(self) -> QWidget:
