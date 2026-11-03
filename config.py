@@ -13,6 +13,8 @@ so this HMI reads their ladder-logic %MW/%M copies instead (see tags.py).
 """
 from __future__ import annotations
 import os
+import sys
+import configparser
 
 # --- Modbus timing -----------------------------------------------------------
 POLL_INTERVAL_S = 1.0        # how often each poller re-reads its tag set
@@ -34,10 +36,46 @@ DEFAULT_PORT = 502
 DEFAULT_UNIT_ID = 1          # TM221 default Modbus unit/slave id
 
 # --- Real PLC endpoints (SPEC §4) --------------------------------------------
+# These are the built-in DEFAULTS. They can be overridden at runtime by a
+# `settings.ini` placed next to the app (or next to the .exe when packaged) --
+# so the PLC addresses can be changed without editing code or rebuilding.
 PLC_HOSTS = {
-    "PLC1": "12.8.201.11",  # turbine side / 3-speed drive selector (confirmed on hardware)
-    "PLC2": "12.8.201.12",  # overcurrent monitor / alarm escalation (not yet tested)
+    "PLC1": "12.8.201.11",  # turbine side / 3-speed drive selector
+    "PLC2": "12.8.201.12",  # overcurrent monitor / alarm escalation
 }
+PLC_PORTS = {"PLC1": DEFAULT_PORT, "PLC2": DEFAULT_PORT}
+
+
+def _app_dir() -> str:
+    """Folder to look for settings.ini: next to the .exe when frozen by
+    PyInstaller, otherwise this project folder."""
+    if getattr(sys, "frozen", False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_settings() -> None:
+    """Override PLC hosts/ports from settings.ini if one is found. Missing file
+    or bad values just leave the defaults above in place (the app still runs)."""
+    for folder in (_app_dir(), os.getcwd()):
+        path = os.path.join(folder, "settings.ini")
+        if not os.path.isfile(path):
+            continue
+        cp = configparser.ConfigParser()
+        try:
+            cp.read(path)
+            if cp.has_section("plc"):
+                g = cp["plc"]
+                PLC_HOSTS["PLC1"] = g.get("plc1_host", PLC_HOSTS["PLC1"]).strip()
+                PLC_HOSTS["PLC2"] = g.get("plc2_host", PLC_HOSTS["PLC2"]).strip()
+                PLC_PORTS["PLC1"] = g.getint("plc1_port", fallback=PLC_PORTS["PLC1"])
+                PLC_PORTS["PLC2"] = g.getint("plc2_port", fallback=PLC_PORTS["PLC2"])
+        except Exception:
+            pass        # malformed ini -> keep defaults
+        return          # first file found wins
+
+
+_load_settings()
 
 # --- Dual-feed targets (SPEC §5.2) -------------------------------------------
 # Each relevant PLC gets TWO independent poller targets:
@@ -51,16 +89,16 @@ def _env(name: str, default: str) -> str:
 
 TARGETS = [
     {"name": "PLC1-truth", "plc": "PLC1", "feed": "truth",
-     "host": PLC_HOSTS["PLC1"], "port": DEFAULT_PORT, "unit": DEFAULT_UNIT_ID},
+     "host": PLC_HOSTS["PLC1"], "port": PLC_PORTS["PLC1"], "unit": DEFAULT_UNIT_ID},
     {"name": "PLC1-operator", "plc": "PLC1", "feed": "operator",
      "host": _env("OP_PLC1_HOST", PLC_HOSTS["PLC1"]),
-     "port": int(_env("OP_PLC1_PORT", str(DEFAULT_PORT))),
+     "port": int(_env("OP_PLC1_PORT", str(PLC_PORTS["PLC1"]))),
      "unit": DEFAULT_UNIT_ID},
     {"name": "PLC2-truth", "plc": "PLC2", "feed": "truth",
-     "host": PLC_HOSTS["PLC2"], "port": DEFAULT_PORT, "unit": DEFAULT_UNIT_ID},
+     "host": PLC_HOSTS["PLC2"], "port": PLC_PORTS["PLC2"], "unit": DEFAULT_UNIT_ID},
     {"name": "PLC2-operator", "plc": "PLC2", "feed": "operator",
      "host": _env("OP_PLC2_HOST", PLC_HOSTS["PLC2"]),
-     "port": int(_env("OP_PLC2_PORT", str(DEFAULT_PORT))),
+     "port": int(_env("OP_PLC2_PORT", str(PLC_PORTS["PLC2"]))),
      "unit": DEFAULT_UNIT_ID},
 ]
 
