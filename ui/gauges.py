@@ -44,7 +44,7 @@ class AnalogGauge(QWidget):
         self._target_label = ""
         self._sub = ""
         self._note = ""                  # neutral chip, e.g. "FROM RELAY"
-        self.setMinimumSize(260, 250)
+        self.setMinimumSize(220, 196)
         self._anim = QTimer(self)
         self._anim.timeout.connect(self._step)
         self._anim.start(16)

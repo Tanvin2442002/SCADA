@@ -38,7 +38,7 @@ class RotaryKnob(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumSize(200, 190)
+        self.setMinimumSize(180, 150)
         self.setMouseTracking(True)
         self._actual: int | None = None
         self._pending: int | None = None

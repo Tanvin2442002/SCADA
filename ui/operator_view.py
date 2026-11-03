@@ -348,7 +348,7 @@ class KeySignals(QWidget):
             grid.addWidget(val, r, 2)
             grid.addWidget(chk, r, 3)
             for w in (name, val, chk):
-                w.setMinimumHeight(40)
+                w.setMinimumHeight(34)
             if i < len(self.rows) - 1:
                 sep = QFrame(); sep.setFixedHeight(1)
                 sep.setStyleSheet(f"background:{style.GRID_SOFT};")

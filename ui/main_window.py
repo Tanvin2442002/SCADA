@@ -227,19 +227,19 @@ class MainWindow(QMainWindow):
     def _build_process(self) -> QWidget:
         w = QWidget()
         lay = QHBoxLayout(w)
-        lay.setContentsMargins(16, 14, 16, 16)
-        lay.setSpacing(14)
+        lay.setContentsMargins(14, 8, 14, 10)
+        lay.setSpacing(12)
 
         # LEFT: the machine
         self.turbine_view.setFixedWidth(360)
         lay.addWidget(self.turbine_view)
 
         # RIGHT: meters on top; controls + key signals below
-        right = QVBoxLayout(); right.setSpacing(14)
-        meters = QHBoxLayout(); meters.setSpacing(14)
+        right = QVBoxLayout(); right.setSpacing(10)
+        meters = QHBoxLayout(); meters.setSpacing(12)
         meters.addWidget(self.ammeter); meters.addWidget(self.voltmeter)
         right.addLayout(meters, 5)
-        bottom = QHBoxLayout(); bottom.setSpacing(14)
+        bottom = QHBoxLayout(); bottom.setSpacing(12)
         self.controls.setFixedWidth(380)
         bottom.addWidget(self.controls)
         bottom.addWidget(self.key_signals, 1)

@@ -31,7 +31,7 @@ SPEED_DPS = {lvl: volts * 0.2 for lvl, volts in config.SELECTOR_VOLTS.items()}
 class TurbineView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setMinimumSize(340, 600)
+        self.setMinimumSize(300, 430)
         self._angle = 0.0
         self._omega = 0.0
         self._knob: int | None = None

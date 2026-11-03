@@ -33,7 +33,7 @@ class _PlcCard(Panel):
 
     def add_tiles(self, specs):
         for i, (key, cap) in enumerate(specs):
-            t = StatTile(cap, size=32)
+            t = StatTile(cap, size=28)
             self.tiles[key] = t
             self._grid.addWidget(t, i // 2, i % 2)
 
@@ -45,8 +45,8 @@ class OverviewView(QWidget):
         self._status: dict[str, dict] = {}
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 14, 16, 16)
-        root.setSpacing(14)
+        root.setContentsMargins(14, 8, 14, 10)
+        root.setSpacing(10)
 
         # KPI row
         kpis = QHBoxLayout(); kpis.setSpacing(10)
@@ -62,6 +62,9 @@ class OverviewView(QWidget):
                          f"fault and (PLC1) opens every supply relay.")
         for t in (self.k_alarms, self.k_top, self.k_integrity, self.k_hb1, self.k_hb2):
             kpis.addWidget(t)
+        # Integrity/MITM surfacing is gated: hide the tile when the operator
+        # isn't meant to see data-integrity alerts (it would otherwise sit blank).
+        self.k_integrity.setVisible(config.SHOW_INTEGRITY_ALARMS)
         root.addLayout(kpis)
 
         # PLC cards
@@ -82,7 +85,7 @@ class OverviewView(QWidget):
         # recent alarm events — what changed, in plain words
         self.events = Panel("Recent Events")
         self._ev_rows = []
-        for _ in range(7):
+        for _ in range(5):
             row = QHBoxLayout(); row.setSpacing(14)
             t = QLabel(""); t.setFixedWidth(70)
             t.setStyleSheet(f"font-family:{style.MONO}; color:{style.TEXT_MUTED};")
