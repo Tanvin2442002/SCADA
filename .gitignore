@@ -20,3 +20,8 @@ audit.log
 
 # Ladder-logic reference screenshots (local only, not source)
 images/
+
+# PyInstaller build output
+build/
+dist/
+*.spec
